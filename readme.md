@@ -54,7 +54,7 @@ python legged_gym/scripts/train.py \
 python legged_gym/scripts/play.py \
   --task=lite3_stairs_amp \
   --load_run=Aug09_14-36-29_stand_fix_v1 \
-  --checkpoint=26000 \
+  --checkpoint=31000 \
   --num_envs=1
 ```
 
