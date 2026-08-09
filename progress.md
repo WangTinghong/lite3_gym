@@ -98,8 +98,3 @@
 - 16-env/1-iteration AMP 恢复训练通过：从 `model_26000.pt` 加载，PPO/VAE/discriminator 完成更新，AMP scale 保持 0.005，三个新 reward 均已注册。
 - 环境级 cohort 检查通过：16 个环境固定选择 2 个，heading callback 后其四维命令全零，非静止环境仍保留随机命令。
 - 本次静止站立修正实现与验证完成；建议从 26000 继续 1000 iterations，每 100 次保存并做 MuJoCo checkpoint 对照。
-
-## 2026-08-09：补充文档并上传 GitHub
-
-- 用户重新授权将当前项目同步到 `WangTinghong/lite3_gym`，并要求在 Markdown 中记录本次 AMP 静止站立修正。
-- 当前阶段：更新 `readme.md`，随后审计可提交文件、配置 GitHub 认证并推送。
