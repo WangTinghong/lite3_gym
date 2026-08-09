@@ -104,6 +104,6 @@ python deploy/deploy_mujoco/deploy_lite3.py \
 
 `AMP_for_hardware/` 是参考项目的独立第三方仓库，不是本项目运行时依赖，不随本仓库上传。
 参考项目：
-https://github.com/yusongmin1/Dreamwaq
-https://github.com/escontra/AMP_for_hardware
-https://github.com/wzx8848/lite3_motions
+https://github.com/yusongmin1/Dreamwaq；
+https://github.com/escontra/AMP_for_hardware；
+https://github.com/wzx8848/lite3_motions。
