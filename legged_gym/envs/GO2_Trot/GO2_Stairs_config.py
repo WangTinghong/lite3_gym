@@ -242,7 +242,7 @@ class GO2_Stairs_PPO_Yu(LeggedRobotCfgPPO):
         num_learning_epochs = 5
         num_mini_batches = 4 # mini batch size = num_envs*nsteps / nminibatches
         learning_rate = 5.e-4
-        vae_kl_weight = 0.1
+        vae_kl_weight = 0.01
         symmetry_loss_coef = 0.0
         schedule = 'adaptive' # could be adaptive, fixed
         gamma = 0.99

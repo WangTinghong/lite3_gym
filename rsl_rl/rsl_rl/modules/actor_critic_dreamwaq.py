@@ -126,9 +126,8 @@ class ActorCriticDreamWaQ(nn.Module):
         return self.distribution.log_prob(actions).sum(dim=-1)
 
     def act_inference(self, observations,obs_history):
-        _,_,_,latent= self.vae.cenet_forward(obs_history)
-        mean_vel,logvar_vel,mean_latent,logvar_latent=latent
-        observations = torch.cat((mean_vel,mean_latent,observations),dim=-1)
+        code,_,_,_= self.vae.cenet_forward(obs_history, deterministic=True)
+        observations = torch.cat((code,observations),dim=-1)
         actions_mean = self.actor(observations)
         return actions_mean
 

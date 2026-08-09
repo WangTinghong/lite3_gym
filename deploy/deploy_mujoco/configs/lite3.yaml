@@ -2,7 +2,12 @@
 policy_path: "{DEPLOY_ROOT_DIR}/pre_train/lite3/policy_dwaq.pt"
 deterministic_vae: true
 
-xml_path: "{DEPLOY_ROOT_DIR}/deploy_mujoco/resources/lite3/lite3_stairs.xml"
+# Terrain scenes migrated from rl_gym_lite3. Keep exactly one xml_path active.
+# xml_path: "{DEPLOY_ROOT_DIR}/deploy_mujoco/resources/lite3/flat.xml"
+#xml_path: "{DEPLOY_ROOT_DIR}/deploy_mujoco/resources/lite3/cross_slope.xml"
+xml_path: "{DEPLOY_ROOT_DIR}/deploy_mujoco/resources/lite3/cross_stairs.xml"
+#xml_path: "{DEPLOY_ROOT_DIR}/deploy_mujoco/resources/lite3/race_track.xml"
+# xml_path: "{DEPLOY_ROOT_DIR}/deploy_mujoco/resources/lite3/stairs.xml"
 
 simulation_duration: 60000000.0
 simulation_dt: 0.005

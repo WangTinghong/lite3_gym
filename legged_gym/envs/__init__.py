@@ -34,9 +34,17 @@ from legged_gym.envs.GO2_Trot.GO2_Stairs import GO2_Stairs_Robot
 from legged_gym.envs.GO2_Trot.GO2_Stairs_config import GO2_Stairs_Cfg_Yu,GO2_Stairs_PPO_Yu
 from legged_gym.envs.Lite3_Trot.Lite3_Stairs import Lite3_Stairs_Robot
 from legged_gym.envs.Lite3_Trot.Lite3_Stairs_config import Lite3_Stairs_Cfg_Yu, Lite3_Stairs_PPO_Yu
+from legged_gym.envs.Lite3_Trot.Lite3_Stairs_AMP import Lite3_Stairs_AMP_Robot
+from legged_gym.envs.Lite3_Trot.Lite3_Stairs_AMP_config import Lite3_Stairs_AMP_Cfg, Lite3_Stairs_AMP_PPO
 
 import os
 from legged_gym.utils.task_registry import task_registry
 
 task_registry.register( "go2_stairs", GO2_Stairs_Robot, GO2_Stairs_Cfg_Yu(), GO2_Stairs_PPO_Yu())
 task_registry.register("lite3_stairs", Lite3_Stairs_Robot, Lite3_Stairs_Cfg_Yu(), Lite3_Stairs_PPO_Yu())
+task_registry.register(
+    "lite3_stairs_amp",
+    Lite3_Stairs_AMP_Robot,
+    Lite3_Stairs_AMP_Cfg(),
+    Lite3_Stairs_AMP_PPO(),
+)

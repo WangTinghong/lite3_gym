@@ -236,7 +236,7 @@ class PolicyExporterDWAQ(torch.nn.Module):
         obs_hist = obs_history[:, :-45]
         current_obs = obs_history[:, -45:]
 
-        code, _, _, _ = self.vae.cenet_forward(obs_hist)
+        code, _, _, _ = self.vae.cenet_forward(obs_hist, deterministic=True)
 
         actor_input = torch.cat((code, current_obs), dim=1)
         actions_mean = self.actor(actor_input)

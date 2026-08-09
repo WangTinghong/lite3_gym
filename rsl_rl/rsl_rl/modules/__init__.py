@@ -28,4 +28,5 @@
 #
 # Copyright (c) 2021 ETH Zurich, Nikita Rudin
 from .actor_critic_dreamwaq import ActorCriticDreamWaQ
+from .amp_discriminator import AMPDiscriminator, AMPObservationNormalizer
 from .vae import VAE
