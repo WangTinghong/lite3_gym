@@ -69,6 +69,20 @@ def calibrate_mean_vel(
         calibrated_mean_vel = torch.where(motion_mask, calibrated_mean_vel, stationary_mean_vel)
     return calibrated_mean_vel
 
+def mirror_joints(values):
+    # FL, FR, HL, HR；仅 HipX 反号。
+    legs = values.reshape(-1, 4, 3)[:, [1, 0, 3, 2]]
+    legs[:, :, 0].neg_()
+    return legs.reshape_as(values)
+
+
+def mirror_history(inputs):
+    frames = inputs.reshape(-1, 45).clone()
+    frames[:, [1, 2, 3, 5, 7]] *= -1
+    frames[:, 9:] = mirror_joints(frames[:, 9:])
+    return frames.reshape_as(inputs)
+
+
 def run_policy(
     policy,
     obs_tensor,
@@ -80,7 +94,34 @@ def run_policy(
     calibration_vel_threshold=0.0,
     stationary_zero=False,
     stationary_zero_axes=None,
+    mirror_mode="off",
+    mirror_weight=0.5,
 ):
+    if mirror_mode != "off":
+        if mirror_mode not in ("only", "blend") or not 0 <= mirror_weight <= 1:
+            raise ValueError("镜像模式应为 only/blend，权重应在 [0, 1] 内")
+        if not deterministic_vae or num_obs != 45 or obs_tensor.shape[-1] != 270:
+            raise ValueError("镜像推理需要确定性 Lite3 策略及 6 帧 45 维观测")
+        mirrored = mirror_history(obs_tensor)
+        inputs = torch.cat((obs_tensor, mirrored)) if mirror_mode == "blend" else mirrored
+        code = policy.vae.cenet_forward(inputs[:, :-num_obs], True)[0]
+        velocity = code[:, :3]
+        current = inputs[:, -num_obs:]
+        mask = get_mean_vel_motion_mask(velocity, current, calibration_cmd_threshold, calibration_vel_threshold)
+        bias = mean_vel_bias
+        if bias is not None:
+            reflected = bias * bias.new_tensor([1., -1., 1.])
+            if mirror_mode == "blend":
+                bias = torch.cat((bias.expand(len(obs_tensor), 3), reflected.expand(len(obs_tensor), 3)))
+            else:
+                bias = reflected
+        velocity = calibrate_mean_vel(velocity, mean_vel_scale, bias, mask, stationary_zero, stationary_zero_axes)
+        actions = policy.actor(torch.cat((velocity, code[:, 3:], current), dim=1))
+        if mirror_mode == "only":
+            return mirror_joints(actions)
+        original, other = actions.chunk(2)
+        return (1 - mirror_weight) * original + mirror_weight * mirror_joints(other)
+
     if deterministic_vae and hasattr(policy, "vae") and hasattr(policy, "actor"):
         try:
             obs_history = obs_tensor[:, :-num_obs]
@@ -222,6 +263,9 @@ if __name__ == "__main__":
         default=str(PATH_PARENT / "configs" / "lite3.yaml"),
         help="Path to the Lite3 deployment YAML config.",
     )
+    parser.add_argument("--mirror-mode", choices=("off", "only", "blend"))
+    parser.add_argument("--mirror-weight", type=float)
+    parser.add_argument("--no-line-hold", action="store_true")
     parser.add_argument("--policy-path", help="Override policy_path from the config.")
     parser.add_argument("--xml-path", help="Override xml_path from the config.")
     parser.add_argument(
@@ -286,7 +330,9 @@ if __name__ == "__main__":
         heading_hold_integral_limit = float(config.get("heading_hold_integral_limit", 0.2))
         heading_hold_yaw_threshold = float(config.get("heading_hold_yaw_threshold", 0.05))
         yaw_trim = float(config.get("yaw_trim", 0.0))
-        line_hold = bool(config.get("line_hold", True))
+        line_hold = bool(config.get("line_hold", True)) and not args.no_line_hold
+        mode = args.mirror_mode or config.get("mirror_mode", "off")
+        weight = args.mirror_weight if args.mirror_weight is not None else float(config.get("mirror_weight", 0.5))
         line_hold_gain = float(config.get("line_hold_gain", 0.4))
         line_hold_damping = float(config.get("line_hold_damping", 0.2))
         line_hold_limit = float(config.get("line_hold_limit", 0.3))
@@ -328,6 +374,12 @@ if __name__ == "__main__":
             idx_model2mj = [model_joint_names.index(joint) for joint in mujoco_joint_names]
             idx_mj2model = [mujoco_joint_names.index(joint) for joint in model_joint_names]
 
+    if mode != "off":
+        expected = [f"{leg}_{joint}_joint" for leg in ("FL", "FR", "HL", "HR")
+                    for joint in ("HipX", "HipY", "Knee")]
+        if config.get("model_joint_names") != expected or "mujoco_joint_names" not in config:
+            raise ValueError("请核实 Lite3 镜像关节顺序")
+    print(f"镜像模式: {mode}, 权重: {weight}, 路径保持: {line_hold}")
     video_save_dir = str(PATH_PARENT / "videos")
     os.makedirs(video_save_dir, exist_ok=True)
 
@@ -381,6 +433,7 @@ if __name__ == "__main__":
             mean_vel_calibration_vel_threshold,
             mean_vel_stationary_zero,
             mean_vel_stationary_zero_axes_tensor,
+            mirror_mode=mode, mirror_weight=weight,
         )
         repeated_result = run_policy(
             policy,
@@ -393,6 +446,7 @@ if __name__ == "__main__":
             mean_vel_calibration_vel_threshold,
             mean_vel_stationary_zero,
             mean_vel_stationary_zero_axes_tensor,
+            mirror_mode=mode, mirror_weight=weight,
         )
         if plot_mean_vel:
             validation_mean_vel = estimate_policy_vel(policy, validation_input)
@@ -649,6 +703,7 @@ if __name__ == "__main__":
                         mean_vel_calibration_vel_threshold,
                         mean_vel_stationary_zero,
                         mean_vel_stationary_zero_axes_tensor,
+                        mirror_mode=mode, mirror_weight=weight,
                     )
                     if plot_mean_vel:
                         raw_mean_vel = estimate_policy_vel(policy, obs_tensor)

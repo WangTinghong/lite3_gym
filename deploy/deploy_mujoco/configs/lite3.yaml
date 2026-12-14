@@ -1,6 +1,8 @@
 # Lite3 DreamWaQ MuJoCo sim2sim config.
 policy_path: "{DEPLOY_ROOT_DIR}/pre_train/lite3/policy_dwaq.pt"
 deterministic_vae: true
+mirror_mode: "off"  # off 原始 / only 仅镜像 / blend 融合
+mirror_weight: 0.5
 
 # Terrain scenes migrated from rl_gym_lite3. Keep exactly one xml_path active.
 # xml_path: "{DEPLOY_ROOT_DIR}/deploy_mujoco/resources/lite3/flat.xml"

@@ -138,18 +138,15 @@ class PPO_DreamWaQ:
     def _mirror_actions(self, actions):
         return actions.index_select(1, self.symmetry_action_perm) * self.symmetry_action_sign
 
-    def _compute_symmetry_loss(self, obs_batch, obs_hist_batch, action_mean, live_batch):
+    def _compute_symmetry_loss(self, obs_batch, obs_hist_batch, live_batch):
+        # 两支均使用确定性编码，不改写 PPO 分布。VAE 由独立优化器训练。
+        with torch.no_grad():
+            target = self._mirror_actions(self.actor_critic.act_inference(obs_batch, obs_hist_batch))
+            history = self._mirror_obs_history(obs_hist_batch)
+            code = self.actor_critic.vae.cenet_forward(history, deterministic=True)[0]
         mirrored_obs = self._mirror_obs(obs_batch)
-        mirrored_obs_hist = self._mirror_obs_history(obs_hist_batch)
-        self.actor_critic.act(mirrored_obs, mirrored_obs_hist)
-        mirrored_action_mean = self.actor_critic.action_mean
-        target_action_mean = self._mirror_actions(action_mean.detach())
-        symmetry_loss = (mirrored_action_mean - target_action_mean).pow(2).mean(dim=-1)
-
-        if live_batch is None:
-            return symmetry_loss.mean()
-        live_mask = live_batch.reshape(-1).float()
-        return (symmetry_loss * live_mask).sum() / live_mask.sum().clamp(min=1.0)
+        prediction = self.actor_critic.actor(torch.cat((code, mirrored_obs), dim=-1))
+        return self._masked_mse(prediction, target, live_batch)
 
     def _masked_mean(self, values, live_batch):
         if live_batch is None:
@@ -266,7 +263,7 @@ class PPO_DreamWaQ:
 
                 symmetry_loss = torch.zeros((), device=self.device)
                 if self.symmetry_enabled:
-                    symmetry_loss = self._compute_symmetry_loss(obs_batch, obs_hist_batch, mu_batch, live_batch)
+                    symmetry_loss = self._compute_symmetry_loss(obs_batch, obs_hist_batch, live_batch)
 
                 loss = surrogate_loss + self.value_loss_coef * value_loss - self.entropy_coef * entropy_batch.mean() \
                     + self.symmetry_loss_coef * symmetry_loss
